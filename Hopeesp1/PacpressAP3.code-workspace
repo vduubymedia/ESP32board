@@ -1,0 +1,20 @@
+{
+	"folders": [
+		{
+			"path": "../../../../PacpressAP3"
+		},
+		{
+			"name": "ESp",
+			"path": "../ESp"
+		},
+		{
+			"name": "ESP1",
+			"path": "../ESP1"
+		},
+		{
+			"name": "Hopeesp1",
+			"path": "."
+		}
+	],
+	"settings": {}
+}
