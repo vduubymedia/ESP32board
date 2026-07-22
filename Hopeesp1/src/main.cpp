@@ -24,7 +24,7 @@ static const char* DEFAULT_WIFI_PASS = "J@bbAth3HUB";
 // =======================
 //  FIRMWARE + OTA
 // =======================
-#define FW_VERSION "1.0.0"
+#define FW_VERSION "1.0.3"
 
 // Stable manifest URL (you already set this up)
 static const char* OTA_VERSION_JSON_URL =
@@ -41,6 +41,7 @@ static const char* AP_PASS = "pacpress123";
 // =======================
 static const uint16_t WS_PORT = 8080;
 WebSocketsServer ws(WS_PORT);
+static int8_t activeWsClient = -1;
 
 // =======================
 //  AP3 MODBUS
@@ -64,7 +65,9 @@ static const uint32_t MODBUS_GAP_MS  = 10; // quiet gap after request
 // =======================
 static inline uint16_t REG_DS(int dsNumber) { return (uint16_t)(dsNumber - 1); } // DS1->0
 static inline uint16_t DIN_X(int xNumber)   { return (uint16_t)(xNumber - 1); } // X001->0
-static inline uint16_t COIL_C(int cNumber)  { return (uint16_t)(cNumber - 1); } // C1->0
+// CLICK's MODBUS 984 display lists C1 as 16385. ModbusMaster expects the
+// zero-based PDU offset, so C1=16384 and C2=16385.
+static inline uint16_t COIL_C(int cNumber)  { return (uint16_t)(16383 + cNumber); }
 static inline uint16_t HOLD_OFFS_FROM_4X(uint32_t addr4x) { return (uint16_t)(addr4x - 400001UL); }
 
 // DF3 float start (2 regs)
@@ -104,6 +107,9 @@ static const uint32_t HOLD_CONFIRM_MS = 800;
 // =======================
 bool dsOk = false, xOk = false, dfOk = false;
 uint8_t errDS = 0, errX = 0, errDF = 0;
+
+// Track last time PLC responded (for OTA safety)
+static uint32_t lastPlcOkMs = 0;
 
 // =======================
 //  WIFI
@@ -148,7 +154,9 @@ static void clearRxNoise() {
 }
 
 static void startFallbackAP() {
-  WiFi.mode(WIFI_AP_STA);
+  // If station association failed, stay AP-only. Leaving WIFI_AP_STA active
+  // allows background scans/reconnects to interrupt the controller AP.
+  WiFi.mode(staConnected ? WIFI_AP_STA : WIFI_AP);
   bool ok = WiFi.softAP(AP_SSID, AP_PASS);
   apMode = ok;
   Serial.println("Fallback AP started.");
@@ -178,6 +186,10 @@ static bool connectSTA(const String& ssid, const String& pass) {
   Serial.println();
   staConnected = false;
   Serial.println("STA connect FAILED.");
+  WiFi.setAutoReconnect(false);
+  WiFi.disconnect(true, false);
+  delay(100);
+  Serial.println("STA disabled; continuing in AP-only mode.");
   return false;
 }
 
@@ -279,6 +291,35 @@ static bool runOtaUpdateFromUrl(const String &binUrl) {
       otaLastMsg = String("update_failed_") + httpUpdate.getLastErrorString();
       return false;
   }
+}
+
+static void runOtaCheckAndUpdate() {
+  otaLastMsg = "checking_manifest";
+
+  String remoteVer, binUrl;
+  if (!fetchOtaManifest(remoteVer, binUrl)) {
+    otaStage = OTA_ERROR;
+    ackJson = makeAck("ota", false, 1, otaLastMsg.c_str());
+    pendingAck = true;
+    otaRequested = false;
+    return;
+  }
+
+  if (!isRemoteNewer(FW_VERSION, remoteVer)) {
+    otaStage = OTA_DONE;
+    otaLastMsg = "already_latest";
+    ackJson = makeAck("ota", true, 0, "no_update");
+    pendingAck = true;
+    otaRequested = false;
+    return;
+  }
+
+  otaLastMsg = String("updating_to_") + remoteVer;
+  bool ok = runOtaUpdateFromUrl(binUrl); // will reboot if OK
+  otaStage = ok ? OTA_DONE : OTA_ERROR;
+  ackJson = makeAck("ota", ok, ok ? 0 : 2, otaLastMsg.c_str());
+  pendingAck = true;
+  otaRequested = false;
 }
 
 // =======================
@@ -495,10 +536,23 @@ String buildJson() {
 // =======================
 void onWsEvent(uint8_t client, WStype_t type, uint8_t* payload, size_t length) {
   if (type == WStype_CONNECTED) {
+    if (activeWsClient >= 0 && activeWsClient != client) {
+      Serial.printf("WS replacing client %d with %u\n", activeWsClient, client);
+      ws.disconnect((uint8_t)activeWsClient);
+    }
+    activeWsClient = (int8_t)client;
+    Serial.printf("WS client %u connected\n", client);
     String snap = buildJson();
     ws.sendTXT(client, snap);
     return;
   }
+
+  if (type == WStype_DISCONNECTED) {
+    Serial.printf("WS client %u disconnected\n", client);
+    if (activeWsClient == (int8_t)client) activeWsClient = -1;
+    return;
+  }
+
   if (type != WStype_TEXT) return;
 
   String msg((char*)payload, length);
@@ -518,14 +572,29 @@ void onWsEvent(uint8_t client, WStype_t type, uint8_t* payload, size_t length) {
     ackJson = makeAck("stop", true, 0, "queued");
     pendingAck = true;
   } else if (doc["cmd"] == "ota") {
-    // Safe OTA: STOP first, wait, then pull update
-    otaRequested = true;
-    otaStage = OTA_STOPPING;
-    otaLastMsg = "queued";
-    pendingStop = true;
-    pendingStart = false;
+    // Force option: {"cmd":"ota","force":true}
+    bool force = false;
+    if (doc.containsKey("force")) force = (bool)doc["force"];
 
-    ackJson = makeAck("ota", true, 0, "queued");
+    otaRequested = true;
+
+    bool plcAlive = ((millis() - lastPlcOkMs) < 5000);
+    bool doStopFirst = (!force) && plcAlive;
+
+    if (doStopFirst) {
+      otaStage = OTA_STOPPING;
+      otaLastMsg = "queued_stop";
+      pendingStop = true;
+      pendingStart = false;
+      otaStopIssuedMs = 0;
+      ackJson = makeAck("ota", true, 0, "queued_stop");
+    } else {
+      otaStage = OTA_UPDATING;
+      otaLastMsg = force ? "force_skip_stop" : "no_plc_skip_stop";
+      otaStopIssuedMs = 0;
+      ackJson = makeAck("ota", true, 0, "skip_stop");
+    }
+
     pendingAck = true;
   }
 
@@ -602,6 +671,7 @@ void setup() {
 
   ws.begin();
   ws.onEvent(onWsEvent);
+  ws.enableHeartbeat(15000, 5000, 2);
   Serial.printf("WebSocket listening on %u\n", WS_PORT);
 
   PLCSerial.begin(PLC_BAUD, SERIAL_8O1, PLC_RX_PIN, PLC_TX_PIN);
@@ -659,32 +729,16 @@ void loop() {
     }
   }
 
-  // ---- OTA (only after STOP settle)
+  // ---- OTA: if we are skipping stop, stage will be OTA_UPDATING immediately
+  if (otaRequested && otaStage == OTA_UPDATING) {
+    runOtaCheckAndUpdate();
+  }
+
+  // ---- OTA: after STOP settle time, proceed
   if (otaRequested && otaStage == OTA_STOPPING) {
     if (otaStopIssuedMs > 0 && (millis() - otaStopIssuedMs >= OTA_STOP_SETTLE_MS)) {
       otaStage = OTA_UPDATING;
-      otaLastMsg = "checking_manifest";
-
-      String remoteVer, binUrl;
-      if (!fetchOtaManifest(remoteVer, binUrl)) {
-        otaStage = OTA_ERROR;
-        ackJson = makeAck("ota", false, 1, otaLastMsg.c_str());
-        pendingAck = true;
-        otaRequested = false;
-      } else if (!isRemoteNewer(FW_VERSION, remoteVer)) {
-        otaStage = OTA_DONE;
-        otaLastMsg = "already_latest";
-        ackJson = makeAck("ota", true, 0, "no_update");
-        pendingAck = true;
-        otaRequested = false;
-      } else {
-        otaLastMsg = String("updating_to_") + remoteVer;
-        bool ok = runOtaUpdateFromUrl(binUrl); // will reboot if OK
-        otaStage = ok ? OTA_DONE : OTA_ERROR;
-        ackJson = makeAck("ota", ok, ok ? 0 : 2, otaLastMsg.c_str());
-        pendingAck = true;
-        otaRequested = false;
-      }
+      runOtaCheckAndUpdate();
     }
   }
 
@@ -694,22 +748,31 @@ void loop() {
   if (phase == 2) dfOk = readDF3Float();
   phase = (phase + 1) % 3;
 
+  // Update PLC alive timestamp if any read succeeded.
+  if (dsOk || xOk || dfOk) lastPlcOkMs = millis();
+
   updateCycleInference();
 
   modbusBusy = false;
   delay(MODBUS_GAP_MS);
 
-  // ---- Broadcast at ~10Hz
+  // ---- Send to the one active controller app at ~2Hz. This avoids building
+  // back-pressure across stale clients and is fast enough for human-readable
+  // pressure and cycle status.
   static uint32_t lastWs = 0;
-  if (now - lastWs >= 100) {
+  if (now - lastWs >= 500) {
     lastWs = now;
-    String out = buildJson();
-    ws.broadcastTXT(out);
+    if (activeWsClient >= 0 && ws.clientIsConnected((uint8_t)activeWsClient)) {
+      String out = buildJson();
+      ws.sendTXT((uint8_t)activeWsClient, out);
+    }
 
     if (pendingAck) {
       pendingAck = false;
-      String a = ackJson;
-      ws.broadcastTXT(a);
+      if (activeWsClient >= 0 && ws.clientIsConnected((uint8_t)activeWsClient)) {
+        String a = ackJson;
+        ws.sendTXT((uint8_t)activeWsClient, a);
+      }
     }
   }
 
