@@ -1,0 +1,306 @@
+{
+  "version": "1.4.1-plc-recovery-rc1",
+  "releaseDate": "2026-11-29",
+  "board": "Seeed XIAO ESP32C3 with external antenna",
+  "serial": {
+    "uart": 1,
+    "rxGpio": 6,
+    "txGpio": 7,
+    "baud": 38400,
+    "framing": "8O1",
+    "slave": 1
+  },
+  "application": {
+    "path": "artifacts/1.4.1-plc-recovery-rc1-xiao-application.bin",
+    "size": 576096,
+    "sha256": "0dcd12e51aac1c029218add8757eda4ab9533da46a30058205ad269373be3974",
+    "type": "application only; not a full-flash backup"
+  },
+  "sourceFiles": [
+    {
+      "path": ".gitattributes",
+      "sha256": "98931a6e0d52a97030974e65c3b4854bdadd7443d326b626cea1a07b917ad1f3",
+      "size": 23
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "63836675a3851b584e2cf344bec4f75f071e151aba3150486624b2285cd4cbc8",
+      "size": 53
+    },
+    {
+      "path": "DIAGNOSTIC.md",
+      "sha256": "3b6360002727b566eaf3e8c1b23933ea4c85000a73570dac92697b0b678971d8",
+      "size": 3483
+    },
+    {
+      "path": "FORMAT.md",
+      "sha256": "4236babe72063acba9de0aa145d21cdfed2c9ffea8410cd746be37247c6af5d6",
+      "size": 6653
+    },
+    {
+      "path": "README.md",
+      "sha256": "6ea36823639fe99091ddc059a8946649f81a7a2c8159d1cb9dd32595e2137f63",
+      "size": 3001
+    },
+    {
+      "path": "apply_dependency_overrides.py",
+      "sha256": "7527004ecda99e634f6652c3a5e4668c7f0f5d4524488f75662fe3a456f6e497",
+      "size": 1169
+    },
+    {
+      "path": "dependency-overrides/NimBLE-Arduino/LICENSE",
+      "sha256": "1352de53fbef2f779adefaafb5568854c9532d1475955d1331f9f5427f9db713",
+      "size": 11353
+    },
+    {
+      "path": "dependency-overrides/NimBLE-Arduino/NOTICE",
+      "sha256": "f6ef45d67d7ae62672e48dfac088897f1027a2fafff69b8ccc60f3b54b7babff",
+      "size": 465
+    },
+    {
+      "path": "dependency-overrides/NimBLE-Arduino/src/NimBLEDevice.cpp",
+      "sha256": "ca89c8656c55470b3ab4f9e62e687ea66ce63eca0baaf5a7797cfac7eae7f7e1",
+      "size": 48128
+    },
+    {
+      "path": "dependency-overrides/NimBLE-Arduino/src/NimBLEServer.cpp",
+      "sha256": "994e837ba82f2c5d40d87a555a55c31fa8b12566bfe64616db1e129277664802",
+      "size": 43231
+    },
+    {
+      "path": "include/advertising_recovery.h",
+      "sha256": "9fbd9291eb226bcf7283017b3b024fa09e5830c7587fda8d56acac6000da87ef",
+      "size": 1705
+    },
+    {
+      "path": "include/auth_policy.h",
+      "sha256": "4a658af9f0319c5e59e20baaef23d1f77bb1ae9d92e8730bc0d23f740e4bd6bc",
+      "size": 4022
+    },
+    {
+      "path": "include/ble_security.h",
+      "sha256": "b517a7ec9cc415f24e6889b3fd97563616ed44a2b84d452fe1301b7c51eabc05",
+      "size": 2114
+    },
+    {
+      "path": "include/bounded_modbus.h",
+      "sha256": "bf23170106cb9ee2c1c0fcd81277719cf484fb5547b759c1c4946291dcf5ee67",
+      "size": 10230
+    },
+    {
+      "path": "include/command_protocol.h",
+      "sha256": "16daecaad5af014050981983ac2716ea712f0bcc259ec1572787ffb94e0dfbda",
+      "size": 4405
+    },
+    {
+      "path": "include/control_bus_status.h",
+      "sha256": "2685b5a767933b7adc50a3333aad0c9df4553a80eee5387377a4450055a07d9d",
+      "size": 210
+    },
+    {
+      "path": "include/control_engine.h",
+      "sha256": "2b5e8fb2f1f7a713b00841eb8737615113865a27d14b60bc9818cb4f4e5f35f5",
+      "size": 11736
+    },
+    {
+      "path": "include/cycle_journal.h",
+      "sha256": "977f41008bbd4832ae84fa1c59722cc4fa0fe62ed60811bce79488227b2f97e4",
+      "size": 10733
+    },
+    {
+      "path": "include/diagnostic_records.h",
+      "sha256": "495ef657f4a73e6d9908fbe0d012e13703364b1443afcca3af3a2b68790e50fc",
+      "size": 2800
+    },
+    {
+      "path": "include/history_protocol.h",
+      "sha256": "13714794795d0864c3fbe775a4ad0ade4991848f731315c5b2e323387954992a",
+      "size": 980
+    },
+    {
+      "path": "include/history_wire.h",
+      "sha256": "7d56558dcc23f9127c43114c76937053e9b9c20be1cf9af439748eeaec4ca5da",
+      "size": 1621
+    },
+    {
+      "path": "include/owner_commit.h",
+      "sha256": "9c1199cb0a143834c1d8ed6b50ed290b1271299cebc5f3ad2056ad6ff16fc0be",
+      "size": 908
+    },
+    {
+      "path": "include/partition_history_store.h",
+      "sha256": "8c968f5b2994149700765c32685acfb4fe11b32c6a3b85b5bd6aab5d68121ad2",
+      "size": 1031
+    },
+    {
+      "path": "include/rtu_fault_wire.h",
+      "sha256": "280291830bb861fb8e72dc81bffc8fdf2ac7c716a37f432bb54b9893cb4cbd11",
+      "size": 1137
+    },
+    {
+      "path": "include/telemetry_poll.h",
+      "sha256": "9e3b42c94f5c268e547a853e4c45a11c8bd9fde31d88f65976000ea4d0e1d6d1",
+      "size": 2462
+    },
+    {
+      "path": "include/uart_write_policy.h",
+      "sha256": "d11a491b53982e044379a2f712c538acf768e40a847b1d9859ff03b0f4fb531f",
+      "size": 655
+    },
+    {
+      "path": "platformio.ini",
+      "sha256": "bf367d0dcc14aa905e0d168019df14d186bf7ca66c9f8182bbf12669c55d7fba",
+      "size": 598
+    },
+    {
+      "path": "src/ble_security.cpp",
+      "sha256": "2772e34be554e6b4483f38e52417f282463a3232da6527ee3c07c17db8476dae",
+      "size": 27306
+    },
+    {
+      "path": "src/main.cpp",
+      "sha256": "5c57f0168de853ec0508af64052d7f1a641f19c2ed3302283615efcf2c4dc4a8",
+      "size": 15372
+    },
+    {
+      "path": "test/advertising_recovery_test.cpp",
+      "sha256": "220abeac5ea688421abb3f7a3684c9914f3e43bcce17021e400027543785b3bd",
+      "size": 2272
+    },
+    {
+      "path": "test/auth_policy_test.cpp",
+      "sha256": "69e2ee4ff2dec8ecc1ebb10de59df2c4ff5f369e4f0fb24d84d6c45304fafa12",
+      "size": 7930
+    },
+    {
+      "path": "test/bench_disconnect_retry_test.cpp",
+      "sha256": "858a786b55758354fd24715511ddea9355d9682d70cbe6dfc5b8f7c183d60609",
+      "size": 1596
+    },
+    {
+      "path": "test/bench_handshake_test.cpp",
+      "sha256": "2758680042146e5982b4419ef970fa34b6f9228e1285f55458f920b0a5afa691",
+      "size": 1970
+    },
+    {
+      "path": "test/bench_policy_test.cpp",
+      "sha256": "e1d65593d3c7b373bdb44eb4022681c5c1f64abfe8e89dd8d8eaed21466bccf9",
+      "size": 3872
+    },
+    {
+      "path": "test/bounded_modbus_test.cpp",
+      "sha256": "e41692c02aa0a17f3d675307442039c48e3e51b8496cb040bbd3e05a6bfca373",
+      "size": 6853
+    },
+    {
+      "path": "test/command_protocol_test.cpp",
+      "sha256": "6a2ccc0297077e7f489f79dda2f604c6b45af0888dd92e14c89630a44a5b92e6",
+      "size": 6063
+    },
+    {
+      "path": "test/control_engine_test.cpp",
+      "sha256": "f0b4bddf314e2a2ed2b16dbeead646195230fbb349b0503f9c01e63c71dfaf74",
+      "size": 22181
+    },
+    {
+      "path": "test/control_wait_test.cpp",
+      "sha256": "fe95da0b6d03e23f4e461288392eb99ca147430c368541dc62e5ab003ffad477",
+      "size": 2229
+    },
+    {
+      "path": "test/cycle_journal_test.cpp",
+      "sha256": "6fd0d0f84a872e6a8b0c55cafce9c712b08bb9c15414976c71122b0ca1da7778",
+      "size": 9686
+    },
+    {
+      "path": "test/diagnostics_test.cpp",
+      "sha256": "02fa82471cf73ec9a773ee75158a5b6a018bb8d8169a0f41cf7bf2044defe2ec",
+      "size": 2451
+    },
+    {
+      "path": "test/history_fixture.json",
+      "sha256": "85933d62958d8e852f6835cc04b102bd272e8b51cf2d35873b4c9f69b31bd1c4",
+      "size": 527
+    },
+    {
+      "path": "test/history_power_fixture.json",
+      "sha256": "c5efa9508e4bcd558fec205c2b646e3543eb77e5120f32ec8180a428dbe92d26",
+      "size": 663
+    },
+    {
+      "path": "test/history_protocol_test.cpp",
+      "sha256": "ab7341ee521fb6d0bb8558cadc63356fe002b74a7cbc5afbbd2deb2f42a1c854",
+      "size": 975
+    },
+    {
+      "path": "test/history_wire_test.cpp",
+      "sha256": "0a2bf028be8eb320cb37dbd9bc5aff5ddb33f43b09e739d320522b841588ccf4",
+      "size": 4012
+    },
+    {
+      "path": "test/journal_export_fixture.cpp",
+      "sha256": "9e53c9e1d300c05821006024b752779d73b0aceaf9bad3bd72eedfce532f2e67",
+      "size": 3662
+    },
+    {
+      "path": "test/owner_commit_test.cpp",
+      "sha256": "f634ef03553645050276c0f3739c0fa6519e3d191cfdac9d33aae2bde26ed793",
+      "size": 2615
+    },
+    {
+      "path": "test/pinned_nimble_harness.cpp.in",
+      "sha256": "cb69c9536a929fc1d1d4522ef5a98adc932c01aefda2f5df89ab4c28a986bc11",
+      "size": 4919
+    },
+    {
+      "path": "test/rtu_fault_wire_test.cpp",
+      "sha256": "69230b3fd469c61b8ba31a891e14bb69f31de628d89f549f5c8294bb809f7171",
+      "size": 2104
+    },
+    {
+      "path": "test/rtu_first_fault_test.cpp",
+      "sha256": "1186598abd7e2f3de4c18a9360aa050d27ce70705d58742eb9e1b2f060e31441",
+      "size": 7218
+    },
+    {
+      "path": "test/rtu_recovery_test.cpp",
+      "sha256": "9e2186a3f8bc33b1dd34a6de1a8a9cd84dc58fc609f778b45060f21478837ea8",
+      "size": 8905
+    },
+    {
+      "path": "test/run_native_suites.py",
+      "sha256": "cc193772ed9cb7fe4c6cf6b10f64440a86c26ca3b9ca0d7abe2419d44c12fd6e",
+      "size": 2294
+    },
+    {
+      "path": "test/run_pinned_nimble_test.py",
+      "sha256": "0ce3237af80eca7f6abf94a2939055b0990c0ea9f522c1586a64bb996fba31a4",
+      "size": 5372
+    },
+    {
+      "path": "test/telemetry_poll_test.cpp",
+      "sha256": "87c36c0e7d4eee6fa609cb6602706c2930b75254536bc4b417d604ad61e6c777",
+      "size": 2754
+    },
+    {
+      "path": "test/uart_write_policy_test.cpp",
+      "sha256": "cc40076574cb1d8344803170a6afe460c18415294d2811b6e39dd127d8688029",
+      "size": 1541
+    }
+  ],
+  "softwareValidation": {
+    "nativeSuitesPassed": 19,
+    "pinnedNimbleChecksPassed": 19,
+    "xiaoBuild": "passed",
+    "independentIntegrationReview": "no remaining blocker"
+  },
+  "hardwareVerified": false,
+  "installedOnAnyModule": false,
+  "limits": [
+    "Read timeout/recovery is computer-tested; first physical no-reply cause remains unknown.",
+    "Control transactions retain 75 ms; successful monitoring is not control acceptance.",
+    "No automatic command replay or actuator-fault clearing.",
+    "Recovery assumes late replies settle within the documented finite horizon.",
+    "Verify target identity, preserve private recovery/settings/history and disconnect PLC before any installation."
+  ]
+}

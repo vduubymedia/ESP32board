@@ -1,0 +1,5 @@
+.build/
+.deps/
+.pio/
+test-results/
+__pycache__/

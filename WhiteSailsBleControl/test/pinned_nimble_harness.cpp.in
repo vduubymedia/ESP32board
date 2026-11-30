@@ -1,0 +1,75 @@
+// Generated test unit inserts verbatim pinned upstream bodies at the markers.
+// Fakes below supply only connection/store state and host callbacks.
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include "nimble/esp_port/port/include/esp_nimble_cfg.h"
+#include "auth_policy.h"
+@CONSTANTS@
+@SEC_STATE@
+struct ble_att_svr_entry { uint8_t ha_flags, ha_min_key_size; uint16_t ha_handle_id; };
+struct ble_store_value_sec { int ltk_present; };
+struct ble_store_key_sec { int peer_addr; };
+struct ble_hs_conn_addrs { int peer_id_addr; };
+struct ble_hs_conn { ble_gap_sec_state bhc_sec_state; };
+struct { int sm_sc_only; } ble_hs_cfg = { MYNEWT_VAL(BLE_SM_SC_ONLY) };
+static ble_hs_conn connection;
+static bool stored_key;
+static void ble_hs_lock() {}
+static void ble_hs_unlock() {}
+static ble_hs_conn* ble_hs_conn_find(uint16_t) { return &connection; }
+static void ble_hs_conn_addrs(ble_hs_conn*, struct ble_hs_conn_addrs* out) { out->peer_id_addr = 1; }
+static void ble_att_svr_get_sec_state(uint16_t, ble_gap_sec_state* out) { *out = connection.bhc_sec_state; }
+static int ble_store_read_peer_sec(ble_store_key_sec*, ble_store_value_sec* out) {
+    out->ltk_present = stored_key; return stored_key ? 0 : 1;
+}
+static int ble_gap_authorize_event(uint16_t, uint16_t, int) { return BLE_GAP_AUTHORIZE_REJECT; }
+@ATT_FUNCTION@
+@SM_FUNCTION@
+
+static unsigned failures = 0, checks = 0;
+static void expect(bool pass, const char* name) {
+    ++checks;
+    std::printf("%s: %s\n", pass ? "PASS" : "FAIL", name);
+    if (!pass) ++failures;
+}
+static void write_case(const char* name, uint8_t flags, bool encrypted, bool authenticated,
+                       uint8_t key_size, uint8_t minimum, bool saved_key, int want_rc, uint8_t want_att) {
+    connection = {};
+    connection.bhc_sec_state.encrypted = encrypted;
+    connection.bhc_sec_state.authenticated = authenticated;
+    connection.bhc_sec_state.bonded = true;
+    connection.bhc_sec_state.key_size = key_size;
+    stored_key = saved_key;
+    ble_att_svr_entry entry{flags, minimum, 1};
+    uint8_t att = 0;
+    int rc = ble_att_svr_check_perms(1, 0, &entry, &att);
+    expect(rc == want_rc && att == want_att, name);
+    std::printf("  actual rc=%d ATT=0x%02x; expected rc=%d ATT=0x%02x\n", rc, att, want_rc, want_att);
+}
+int main() {
+    std::printf("Effective pinned ESP headers: SC_ONLY=%d LEGACY=%d SC=%d LVL=%d\n",
+                MYNEWT_VAL(BLE_SM_SC_ONLY), MYNEWT_VAL(BLE_SM_LEGACY), MYNEWT_VAL(BLE_SM_SC), MYNEWT_VAL(BLE_SM_LVL));
+    constexpr uint8_t encrypted_write = BLE_ATT_F_WRITE | BLE_ATT_F_WRITE_ENC;
+    write_case("saved-owner encrypted16 JustWorks WRITE_ENC passes ATT permissions", encrypted_write, true, false, 16, 0, true, 0, 0);
+    write_case("unencrypted with saved LTK denied", encrypted_write, false, false, 16, 0, true, 271, 0x0f);
+    write_case("unencrypted without LTK denied", encrypted_write, false, false, 16, 0, false, 261, 0x05);
+    write_case("explicit WRITE_AUTHEN rejects JustWorks", BLE_ATT_F_WRITE | BLE_ATT_F_WRITE_AUTHEN, true, false, 16, 0, true, 261, 0x05);
+    write_case("missing WRITE permission denied before security", BLE_ATT_F_WRITE_ENC, true, false, 16, 0, true, 16, 0x03);
+    write_case("actual min0 admits encrypted15 at ATT; application must reject", encrypted_write, true, false, 15, 0, true, 0, 0);
+    write_case("hypothetical min16 rejects encrypted15 at ATT", encrypted_write, true, false, 15, 16, true, 268, 0x0c);
+    write_case("authenticated encrypted16 accepted", encrypted_write, true, true, 16, 0, true, 0, 0);
+    write_case("min16 rejects authenticated encrypted15", encrypted_write, true, true, 15, 16, true, 268, 0x0c);
+    expect(ble_sm_verify_auth_requirements(0x09), "pairing selector accepts SC bonding without MITM");
+    expect(ble_sm_verify_auth_requirements(0x0d), "pairing selector accepts SC bonding with MITM");
+    expect(!ble_sm_verify_auth_requirements(0x01), "pairing selector rejects legacy bonding without MITM");
+    expect(!ble_sm_verify_auth_requirements(0x05), "pairing selector rejects legacy bonding with MITM");
+    expect(!ble_sm_verify_auth_requirements(0x00), "pairing selector rejects peer with no SC/auth flags");
+    expect(ws::LinkSecurity{true, false, true, 16}.sufficient(), "unchanged application gate accepts bonded encrypted16 JustWorks");
+    expect(!ws::LinkSecurity{true, false, true, 15}.sufficient(), "unchanged application gate rejects bonded encrypted15");
+    expect(!ws::LinkSecurity{true, true, true, 17}.sufficient(), "unchanged application gate requires exactly16");
+    expect(!ws::LinkSecurity{false, false, true, 16}.sufficient(), "unchanged application gate rejects unencrypted16");
+    expect(!ws::LinkSecurity{true, false, false, 16}.sufficient(), "unchanged application gate rejects unbonded16");
+    std::printf("Pinned permission/selector + application gate: %u checks, %u failures\n", checks, failures);
+    return failures ? 1 : 0;
+}
